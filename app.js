@@ -1,9 +1,11 @@
+import './health.mjs';
+import './guide-ui.mjs';
 import { STORAGE_KEY, REMINDER_KEY, todayLocal, addDays, validSettings, nextEstimate, planFingerprint, buildCalendarPackage, buildTestCalendar } from './logic.mjs';
 import { CARE, CARE_SOURCES, TOPIC_SOURCES } from './care-data.mjs';
 import { defaultSettings, normalizeSettings, loadSettingsFrom, readLocal, writeLocal } from './state.mjs';
 
 const $ = id => document.getElementById(id);
-const APP_VERSION = '2026.10.09.4';
+const APP_VERSION = '2026.12.12.3';
 const reminderDefaults = { healthSetup: false, healthReceived: false, calendarExportFingerprint: '', calendarImportFingerprint: '', calendarTestReceived: false };
 const localStore = (() => { try { return localStorage; } catch { return null; } })();
 const loadedSettings = loadSettingsFrom(localStore);
@@ -76,7 +78,7 @@ function showToast(message, undo = false) {
 }
 function viewFromHash() {
   const view = location.hash.slice(1);
-  return ['home', 'care', 'settings', 'reminder'].includes(view) ? view : 'home';
+  return ['home', 'care', 'settings', 'reminder','skin','journal'].includes(view) ? view : 'home';
 }
 function showView(view, push = true) {
   if (view === 'settings' && !$('settingsView').hidden) return;
@@ -93,11 +95,13 @@ function showView(view, push = true) {
     }
   }
   if (!$('careView').hidden && view !== 'care') careScrollY = window.scrollY;
-  for (const name of ['home', 'care', 'settings', 'reminder']) $(`${name}View`).hidden = name !== view;
+  for (const name of ['home', 'care', 'settings', 'reminder','skin','journal']) $(`${name}View`).hidden = name !== view;
   $('settingsOpen').hidden = view === 'settings';
   if (view === 'settings' || view === 'reminder') fillForm();
   if (push && viewFromHash() !== view) history.pushState({ view }, '', view === 'home' ? location.pathname + location.search : `#${view}`);
   window.scrollTo(0, view === 'care' ? careScrollY : 0);
+  document.querySelectorAll('.health-nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===view?'page':'false'));
+  if(['skin','journal'].includes(view)){document.querySelector('#'+view+'View h1').focus();return}
   $(view === 'home' ? 'homeTitle' : view === 'care' ? 'carePageTitle' : view === 'settings' ? 'settingsTitle' : 'reminderTitle').focus({ preventScroll: true });
 }
 function renderCare(topic = 'now') {
@@ -150,15 +154,15 @@ function render() {
   $('chooseStart').hidden = !settings.lastStart;
   if (estimate) {
     const [, month, day] = estimate.start.split('-');
-    $('homeTitle').textContent = estimate.overdue ? '上次预计日期' : '下次预计';
+    $('homeTitle').textContent = '今天';
     $('daysNumber').textContent = `${Number(month)} 月 ${Number(day)} 日`;
     $('daysUnit').textContent = estimate.overdue ? '实际日期待确认' : '预计日期，仅供参考';
     $('estimateDate').textContent = estimate.overdue ? '预计日期已过 · 可以调整实际开始日期' : estimate.daysAway === 0 ? '预计今天' : `约 ${estimate.daysAway} 天后`;
     $('setupFromCard').textContent = '调整参考日期';
     $('confidenceNote').hidden = estimate.overdue || estimate.cycleIndex <= 2;
-    $('confidenceNote').textContent = estimate.overdue ? '这个日期只是旧设置的推算。月伴不会把未确认的预测当作实际经期。' : '较长时间没有校准，估算可能已经偏移。';
+    $('confidenceNote').textContent = estimate.overdue ? '这个日期只是旧设置的推算。安伴不会把未确认的预测当作实际经期。' : '较长时间没有校准，估算可能已经偏移。';
   } else {
-    $('homeTitle').textContent = '下次预计';
+    $('homeTitle').textContent = '今天';
     $('daysUnit').textContent = settings.lastStart ? '补充通常间隔后查看预计时间' : '设置参考日期后查看预计时间';
     $('setupFromCard').textContent = '设置参考日期';
     $('confidenceNote').hidden = true;
@@ -167,9 +171,9 @@ function render() {
   const exported = !!reminder.calendarExportFingerprint;
   const stale = exported && reminder.calendarExportFingerprint !== fingerprint;
   $('importReminder').hidden = !stale;
-  $('importReminder').textContent = '月伴设置已变化；若导入过旧日历，请在 iPhone 日历中删除旧事件后再导出。';
+  $('importReminder').textContent = '安伴设置已变化；若导入过旧日历，请在 iPhone 日历中删除旧事件后再导出。';
   $('reminderSummary').textContent = reminder.healthReceived ? '你已确认收到过系统通知' : reminder.healthSetup ? '你已标记完成健康 App 设置' : '在“健康”App 中开启月经通知';
-  $('healthStatus').textContent = reminder.healthReceived ? '你已确认收到过系统通知。月伴无法自行核验或同步“健康”App 状态。' : reminder.healthSetup ? '你已标记设置完成；待系统通知实际出现时再确认。' : '尚未标记完成。请先在自己的 iPhone 上设置。';
+  $('healthStatus').textContent = reminder.healthReceived ? '你已确认收到过系统通知。安伴无法自行核验或同步“健康”App 状态。' : reminder.healthSetup ? '你已标记设置完成；待系统通知实际出现时再确认。' : '尚未标记完成。请先在自己的 iPhone 上设置。';
   $('healthSteps').open = !reminder.healthSetup;
   $('healthSetupConfirm').textContent = reminder.healthSetup ? '撤销“已开启”标记' : '我已在健康 App 开启';
   $('healthReceivedConfirm').textContent = reminder.healthReceived ? '撤销“已收到”标记' : '我确实收到过系统通知';
@@ -177,7 +181,8 @@ function render() {
   $('calendarCoverage').textContent = calendar ? `将生成 ${calendar.eventCount} 条估算日程，最后一个预计周期开始于 ${niceDate(calendar.through)}。越久不校准，日期越可能偏移。` : '填入最近实际开始日期与通常周期后，才可生成日历备选。';
   $('calendarImportedConfirm').disabled = !exported || stale;
   $('calendarReceivedConfirm').disabled = !lastTestFile && (!reminder.calendarImportFingerprint || stale);
-  $('calendarStatus').textContent = stale ? '设置已更改；以前导入的日历不会自动更新。' : reminder.calendarTestReceived ? '你已确认收到过测试通知。个人日历事件仍需分别核对。' : reminder.calendarImportFingerprint === fingerprint ? '你已确认在日历中看到事件；请继续核对提醒是否真的送达。' : reminder.calendarExportFingerprint === fingerprint ? '文件已生成；月伴无法确认是否导入，请到 iPhone 日历检查。' : '日历为备选。导出文件不会自动启用通知。';
+  $('calendarStatus').textContent = stale ? '设置已更改；以前导入的日历不会自动更新。' : reminder.calendarTestReceived ? '你已确认收到过测试通知。个人日历事件仍需分别核对。' : reminder.calendarImportFingerprint === fingerprint ? '你已确认在日历中看到事件；请继续核对提醒是否真的送达。' : reminder.calendarExportFingerprint === fingerprint ? '文件已生成；安伴无法确认是否导入，请到 iPhone 日历检查。' : '日历为备选。导出文件不会自动启用通知。';
+  $('cyclePreview').textContent=settings.lastStart?$('daysNumber').textContent+' '+$('daysUnit').textContent:'查看或设置';
   $('appVersion').textContent = APP_VERSION;
   if (!storageAvailable) $('storageWarning').hidden = false;
 }
@@ -227,7 +232,7 @@ function calibrate(date) {
   previousForUndo = { ...settings };
   const result = saveSettings({ ...settings, lastStart: date });
   $('calibrateForm').hidden = true;
-  showToast(result.saved ? '已更新月伴估算；也请按需检查“健康”App 中的日期。' : '已暂时更新；浏览器未能保存，关闭页面后可能丢失。', true);
+  showToast(result.saved ? '已更新安伴估算；也请按需检查“健康”App 中的日期。' : '已暂时更新；浏览器未能保存，关闭页面后可能丢失。', true);
 }
 
 $('settingsOpen').addEventListener('click', () => { if ($('settingsView').hidden) showView('settings'); });
@@ -275,7 +280,7 @@ $('downloadCalendar').addEventListener('click', () => {
   if (planFingerprint(readCalendarForm()) !== planFingerprint(settings)) { showToast('请先保存上方日历选项'); return; }
   const packageData = buildCalendarPackage(settings);
   if (!packageData) { showToast('请先填写实际开始日期与通常周期，并开启日历备选'); return; }
-  download(packageData.ics, '月伴-预计日历.ics', 'text/calendar;charset=utf-8');
+  download(packageData.ics, '安伴-预计日历.ics', 'text/calendar;charset=utf-8');
   reminder.calendarExportFingerprint = planFingerprint(settings);
   reminder.calendarImportFingerprint = '';
   reminder.calendarTestReceived = false;
@@ -284,7 +289,7 @@ $('downloadCalendar').addEventListener('click', () => {
 });
 $('testCalendar').addEventListener('click', () => {
   const test = buildTestCalendar();
-  lastTestFile = new File([test.ics], '月伴-测试日程.ics', { type: 'text/calendar' });
+  lastTestFile = new File([test.ics], '安伴-测试日程.ics', { type: 'text/calendar' });
   download(test.ics, lastTestFile.name, 'text/calendar;charset=utf-8');
   $('calendarReceivedConfirm').disabled = false;
   $('shareTest').hidden = !navigator.canShare?.({ files: [lastTestFile] });
@@ -292,7 +297,7 @@ $('testCalendar').addEventListener('click', () => {
 });
 $('shareTest').addEventListener('click', async () => {
   if (!lastTestFile || !navigator.canShare?.({ files: [lastTestFile] })) return;
-  try { await navigator.share({ files: [lastTestFile], title: '月伴测试日程' }); }
+  try { await navigator.share({ files: [lastTestFile], title: '安伴测试日程' }); }
   catch (error) { if (error.name !== 'AbortError') showToast('系统未能分享该文件，请从“文件”App 分享已下载的测试文件'); }
 });
 $('calendarImportedConfirm').addEventListener('click', () => {
@@ -306,7 +311,7 @@ $('calendarReceivedConfirm').addEventListener('click', () => {
   persistReminder(); render();
 });
 $('exportSettings').addEventListener('click', () => {
-  download(JSON.stringify({ schemaVersion: 1, settings }, null, 2), '月伴-设置备份.json', 'application/json');
+  download(JSON.stringify({ schemaVersion: 1, settings }, null, 2), '安伴-设置备份.json', 'application/json');
   showToast('备份已下载，请妥善保存');
 });
 $('importSettings').addEventListener('change', async event => {
@@ -316,21 +321,23 @@ $('importSettings').addEventListener('change', async event => {
     if (file.size > 65536) throw new Error('too large');
     const backup = JSON.parse(await file.text());
     if (backup.schemaVersion !== 1 || !validSettings(backup.settings) || (backup.settings.lastStart && backup.settings.lastStart > todayLocal())) throw new Error('invalid');
-    if (!window.confirm('导入会替换这台设备上的月伴设置。继续吗？')) return;
+    if (!window.confirm('导入会替换这台设备上的安伴设置。继续吗？')) return;
     const result = saveSettings(backup.settings);
     fillForm();
-    showToast(result.saved ? '月伴设置已恢复；请单独检查“健康”App 和旧日历。' : '设置已临时恢复；浏览器未能保存。');
+    showToast(result.saved ? '安伴设置已恢复；请单独检查“健康”App 和旧日历。' : '设置已临时恢复；浏览器未能保存。');
   } catch { showToast('备份格式不正确，未更改现有设置'); }
   finally { event.target.value = ''; }
 });
 $('deleteSettings').addEventListener('click', () => {
-  if (!window.confirm('清除本机月伴设置和确认状态？“健康”App 与已导入日历需分别管理。')) return;
+  if (!window.confirm('清除本机安伴设置和确认状态？“健康”App 与已导入日历需分别管理。')) return;
   const cleared = [STORAGE_KEY, REMINDER_KEY, 'yueban.calendar.exported', 'yueban.calendar.outdated'].map(removeStored).every(Boolean);
   if (!cleared) { showToast('浏览器未能清除全部数据，请检查存储权限'); return; }
   settings = { ...defaultSettings }; reminder = { ...reminderDefaults };
-  fillForm(); render(); showView('home'); showToast('本机月伴数据已清除');
+  fillForm(); render(); showView('home'); showToast('本机经期设置已清除');
 });
 
+document.addEventListener('click', e=>{const button=e.target.closest('[data-go]');if(button)showView(button.dataset.go)});
+$('urgentOpen').onclick=()=>$('emergency').showModal();
 renderCare(); render();
 showView(viewFromHash(), false);
 function refreshDayIfNeeded() { if (todayLocal() !== renderedDay) render(); }
@@ -346,9 +353,18 @@ $('reloadUpdate').addEventListener('click', () => {
 });
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', event => {
-    if (event.data?.type === 'YUEBAN_VERSION') $('updateBanner').hidden = event.data.version === APP_VERSION;
+    if(event.data?.type!=='YUEBAN_VERSION'||event.data.version===APP_VERSION)return;
+    const attempt=()=>{
+      if(document.hidden||document.querySelector('dialog[open]')||!$('journalView').hidden||!$('settingsView').hidden||!$('reminderView').hidden||!$('calibrateForm').hidden)return;
+      if(sessionStorage.getItem('yueban.last-upgrade')===event.data.version)return;
+      sessionStorage.setItem('yueban.last-upgrade',event.data.version);location.reload();
+    };
+    attempt();setInterval(attempt,3000);
   });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     navigator.serviceWorker.controller?.postMessage({ type: 'VERSION' });
   });
 }
+
+async function checkRelease(){if(!navigator.serviceWorker||document.hidden)return;try{const reg=await navigator.serviceWorker.getRegistration('./');await reg?.update();navigator.serviceWorker.controller?.postMessage({type:'VERSION'})}catch{}}
+window.addEventListener('pageshow',checkRelease);document.addEventListener('visibilitychange',checkRelease);window.addEventListener('online',checkRelease);

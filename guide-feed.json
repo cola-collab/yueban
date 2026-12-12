@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "version": 1,
+  "released": "2026-12-12",
+  "reviewed": null,
+  "change": "首次整理成人公开用药资料；医学审稿待完成。",
+  "cards": [
+    {
+      "id": "cetirizine",
+      "name": "西替利嗪",
+      "form": "口服抗组胺药",
+      "use": "用于缓解荨麻疹引起的瘙痒、风团。",
+      "risk": "可能困倦。服后犯困时不要驾车；饮酒、合用其他抗过敏药或感冒药前请核对成分。肾功能问题请先问药师。",
+      "source": "https://www.nhs.uk/medicines/cetirizine/about-cetirizine/",
+      "org": "NHS",
+      "region": "英国患者资料；国内请核对本人所持制剂说明书。",
+      "status": "reference",
+      "checked": "2026-12-12",
+      "expires": "2027-01-12"
+    },
+    {
+      "id": "loratadine",
+      "name": "氯雷他定",
+      "form": "口服抗组胺药",
+      "use": "用于缓解荨麻疹相关症状。",
+      "risk": "仍可能困倦。肝功能问题、合用其他药物时请咨询药师。不能因两个药名同时出现就自行合用。",
+      "source": "https://www.nhs.uk/medicines/loratadine/about-loratadine/",
+      "org": "NHS",
+      "region": "中国大陆另有口腔崩解片说明书范本，其他剂型请查对应说明书。",
+      "label": "https://www.nmpa.gov.cn/directory/web/nmpa/images/1672728602691034318.pdf#page=39",
+      "status": "reference",
+      "checked": "2026-12-12",
+      "expires": "2027-01-12"
+    },
+    {
+      "id": "emollient",
+      "name": "润肤剂",
+      "form": "外用基础护理",
+      "use": "用于湿疹日常保湿；选择适合自己的乳霜或软膏。",
+      "risk": "涂过润肤剂的衣物和寝具请远离明火。出现疼痛、起疱、渗液或发热时应就医。",
+      "source": "https://www.nhs.uk/conditions/atopic-eczema/",
+      "org": "NHS",
+      "region": "成人一般护理资料。",
+      "status": "reference",
+      "checked": "2026-12-12",
+      "expires": "2027-01-12"
+    },
+    {
+      "id": "hydrocortisone",
+      "name": "氢化可的松",
+      "form": "外用糖皮质激素示例",
+      "use": "部分制剂可用于湿疹炎症。由医生或药师按部位、严重程度和具体制剂核对。",
+      "risk": "脸部、眼周、皮肤褶皱、破损或感染处先咨询专业人员。同名衍生制剂的效力可不同，儿童尤其要核对。",
+      "source": "https://www.nhs.uk/medicines/hydrocortisone-for-skin/",
+      "org": "NHS",
+      "region": "英国患者资料；国内具体产品适应证、规格及处方属性须另核。",
+      "status": "reference",
+      "checked": "2026-12-12",
+      "expires": "2027-01-12"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const files = ['index.html', 'style.css', 'app.js', 'care-data.mjs', 'state.mjs', 'logic.mjs', 'sw.js', 'icon.svg', 'manifest.webmanifest'];
+const files = ['index.html', 'style.css', 'health.mjs','guide-ui.mjs','guide-library.mjs','guide-feed.json','guide-version.json', 'journal.mjs', 'anban-180.png', 'anban-192.png', 'anban-512.png', 'app.js', 'care-data.mjs', 'state.mjs', 'logic.mjs', 'sw.js', 'icon.svg', 'manifest.webmanifest'];
 const check = process.argv.includes('--check');
 
 async function same(source, target) {

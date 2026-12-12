@@ -64,7 +64,7 @@ function fold(line) {
 }
 function calendar(lines) { return lines.map(fold).join('\r\n') + '\r\n'; }
 function calendarStart() {
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yueban//Quiet Care Calendar//ZH', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:月伴提醒'];
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yueban//Quiet Care Calendar//ZH', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:照护提醒'];
 }
 function localStamp(value) {
   return `${value.getFullYear()}${String(value.getMonth() + 1).padStart(2, '0')}${String(value.getDate()).padStart(2, '0')}T${String(value.getHours()).padStart(2, '0')}${String(value.getMinutes()).padStart(2, '0')}00`;
@@ -76,7 +76,7 @@ function addEvent(lines, { date, time, uid, description, now }) {
   if (startsAt <= now) return false;
   const endsAt = new Date(year, month - 1, day, hour, minute + 5);
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  lines.push('BEGIN:VEVENT', `UID:${uid}@yueban.local`, `DTSTAMP:${stamp}`, `DTSTART:${localStamp(startsAt)}`, `DTEND:${localStamp(endsAt)}`, 'SUMMARY:月伴提醒', `DESCRIPTION:${icsEscape(description)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', 'DESCRIPTION:月伴提醒', 'END:VALARM', 'END:VEVENT');
+  lines.push('BEGIN:VEVENT', `UID:${uid}@yueban.local`, `DTSTAMP:${stamp}`, `DTSTART:${localStamp(startsAt)}`, `DTEND:${localStamp(endsAt)}`, 'SUMMARY:照护提醒', `DESCRIPTION:${icsEscape(description)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', 'DESCRIPTION:照护提醒', 'END:VALARM', 'END:VEVENT');
   return true;
 }
 export function buildCalendarPackage(settings, now = new Date()) {
@@ -89,11 +89,11 @@ export function buildCalendarPackage(settings, now = new Date()) {
   for (let index = firstIndex; index <= firstIndex + 12; index++) {
     const start = addDays(settings.lastStart, index * settings.cycleLength);
     if (index > 0) {
-      eventCount += Number(addEvent(lines, { date: addDays(start, -3), time: settings.reminderTime, uid: `${start.replace(/-/g, '')}-before`, description: '根据上次设置的时间估计，这几天可能快来了。', now }));
-      if (settings.reminderMode === 'three') eventCount += Number(addEvent(lines, { date: start, time: settings.reminderTime, uid: `${start.replace(/-/g, '')}-start`, description: '根据上次设置的时间估计，这几天可能会来。', now }));
+      eventCount += Number(addEvent(lines, { date: addDays(start, -3), time: settings.reminderTime, uid: `${start.replace(/-/g, '')}-before`, description: '打开安伴查看照护安排。', now }));
+      if (settings.reminderMode === 'three') eventCount += Number(addEvent(lines, { date: start, time: settings.reminderTime, uid: `${start.replace(/-/g, '')}-start`, description: '打开安伴查看照护安排。', now }));
     }
     if (settings.reminderMode === 'three' && settings.periodLength) {
-      eventCount += Number(addEvent(lines, { date: addDays(start, settings.periodLength + 1), time: settings.reminderTime, uid: `${start.replace(/-/g, '')}-after`, description: '如果这次已经结束，可以慢慢回到平时的节奏。', now }));
+      eventCount += Number(addEvent(lines, { date: addDays(start, settings.periodLength + 1), time: settings.reminderTime, uid: `${start.replace(/-/g, '')}-after`, description: '打开安伴查看照护安排。', now }));
     }
     if (index > 0) through = start;
   }
